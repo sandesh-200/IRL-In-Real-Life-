@@ -1,4 +1,3 @@
-
 import asyncio
 
 from app.db.mongodb import connect_to_mongodb, get_database
@@ -8,9 +7,7 @@ async def main():
     await connect_to_mongodb()
 
     db = get_database()
-    count = await db.users.count_documents({
-    "clerk_id": {"$exists": False}
-})
+    count = await db.users.count_documents({"clerk_id": {"$exists": False}})
 
     print(count)
 
@@ -33,4 +30,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-

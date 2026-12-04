@@ -1,16 +1,16 @@
-
 from datetime import datetime
-from typing import TypedDict, NotRequired, Any
+from typing import Any, NotRequired, TypedDict
+
 from bson import ObjectId
 
 from app.models.enums import (
-    StorySourceType,
-    RightsStatus,
-    StoryStatus,
-    JobStatus,
-    JobType,
     GenerationStatus,
     InteractionType,
+    JobStatus,
+    JobType,
+    RightsStatus,
+    StorySourceType,
+    StoryStatus,
 )
 
 
@@ -23,6 +23,7 @@ class UserDocument(TypedDict):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
 
 class StoryRightsDocument(TypedDict):
     adaptation_allowed: bool
