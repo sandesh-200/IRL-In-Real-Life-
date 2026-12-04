@@ -1,11 +1,7 @@
-
-from contextlib import asynccontextmanager
-
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.config import settings
-
 
 client: AsyncMongoClient | None = None
 database: AsyncDatabase | None = None

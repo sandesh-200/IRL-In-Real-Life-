@@ -1,10 +1,12 @@
 {
   "devDependencies": {
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.3"
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.2"
   },
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "typecheck": "npm --prefix frontend run typecheck && python -m mypy --config-file backend/mypy.ini backend/app"
   },
   "lint-staged": {
     "frontend/**/*.{js,jsx,ts,tsx}": [

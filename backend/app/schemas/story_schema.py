@@ -1,6 +1,8 @@
 from datetime import datetime
-from pydantic import BaseModel,Field, HttpUrl, field_validator
-from app.models.enums import StorySourceType,RightsStatus,StoryStatus
+
+from pydantic import BaseModel, Field, HttpUrl, field_validator
+
+from app.models.enums import RightsStatus, StorySourceType, StoryStatus
 
 
 class StoryRightsSchema(BaseModel):
@@ -43,13 +45,7 @@ class StoryCreate(BaseModel):
     @field_validator("tags")
     @classmethod
     def normalize_tags(cls, tags: list[str]) -> list[str]:
-        return list({
-            tag.strip().lower()
-            for tag in tags
-            if tag.strip()
-        })
-
-
+        return list({tag.strip().lower() for tag in tags if tag.strip()})
 
 
 class StoryResponse(BaseModel):

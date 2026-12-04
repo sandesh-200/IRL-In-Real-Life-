@@ -1,19 +1,16 @@
-from fastapi import HTTPException, Request
-from starlette.concurrency import run_in_threadpool
-from pymongo.errors import DuplicateKeyError
-
 from clerk_backend_api import Clerk
 from clerk_backend_api.security import authenticate_request
 from clerk_backend_api.security.types import AuthenticateRequestOptions
+from fastapi import HTTPException, Request
+from pymongo.errors import DuplicateKeyError
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
+from app.models.documents import UserDocument
 from app.repositories.user_repository import UserRepository
 
-
 # Reuse the Clerk client.
-clerk = Clerk(
-    bearer_auth=settings.CLERK_SECRET_KEY
-)
+clerk = Clerk(bearer_auth=settings.CLERK_SECRET_KEY)
 
 auth_options = AuthenticateRequestOptions(
     secret_key=settings.CLERK_SECRET_KEY,
@@ -24,56 +21,49 @@ auth_options = AuthenticateRequestOptions(
 
 
 class UserService:
-
     @staticmethod
-    async def get_or_create_user(request: Request):
+    async def get_or_create_user(request: Request) -> UserDocument:
 
         # 1. Verify the session token.
         auth_state = await run_in_threadpool(
-            authenticate_request,
-            request,
-            auth_options
+            authenticate_request, request, auth_options
         )
 
         if not auth_state.is_signed_in:
             raise HTTPException(
                 status_code=401,
                 detail="Invalid or expired authentication token.",
-                headers={"WWW-Authenticate": "Bearer"}
+                headers={"WWW-Authenticate": "Bearer"},
             )
 
         # 2. Extract the verified Clerk user ID.
-        clerk_id = auth_state.payload.get("sub")
+        payload = auth_state.payload
 
-        if not clerk_id:
+        if not payload:
             raise HTTPException(
-                status_code=401,
-                detail="User identity not found."
+                status_code=401, detail="Authentication payload is missing"
             )
+        clerk_id = payload.get("sub")
+
+        if not isinstance(clerk_id, str) or not clerk_id:
+            raise HTTPException(status_code=401, detail="User identity not found.")
 
         # 3. Find the user in MongoDB.
         existing_user = await UserRepository.get_by_clerk_id(clerk_id)
 
         if existing_user:
             if not existing_user["is_active"]:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Your account is inactive."
-                )
+                raise HTTPException(status_code=403, detail="Your account is inactive.")
 
             return existing_user
 
         # 4. Fetch profile information from Clerk.
         try:
-            clerk_user = await run_in_threadpool(
-                clerk.users.get,
-                user_id=clerk_id
-            )
+            clerk_user = await run_in_threadpool(clerk.users.get, user_id=clerk_id)
 
         except Exception as exc:
             raise HTTPException(
-                status_code=502,
-                detail="Unable to retrieve user profile from Clerk."
+                status_code=502, detail="Unable to retrieve user profile from Clerk."
             ) from exc
 
         # 5. Extract primary email.
@@ -85,19 +75,16 @@ class UserService:
                 for email in email_addresses
                 if email.id == clerk_user.primary_email_address_id
             ),
-            None
+            None,
         )
 
         if not primary_email:
             raise HTTPException(
-                status_code=400,
-                detail="A primary email address is required."
+                status_code=400, detail="A primary email address is required."
             )
 
         username = (
-            clerk_user.username
-            or clerk_user.first_name
-            or primary_email.split("@")[0]
+            clerk_user.username or clerk_user.first_name or primary_email.split("@")[0]
         )
 
         # 6. Create the MongoDB profile.
@@ -112,17 +99,12 @@ class UserService:
 
         except DuplicateKeyError:
             # Another simultaneous request may have created it.
-            existing_user = await UserRepository.get_by_clerk_id(
-                clerk_id
-            )
+            existing_user = await UserRepository.get_by_clerk_id(clerk_id)
 
             if not existing_user:
                 raise
 
             if not existing_user["is_active"]:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Your account is inactive."
-                )
+                raise HTTPException(status_code=403, detail="Your account is inactive.")
 
             return existing_user

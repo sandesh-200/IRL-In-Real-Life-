@@ -1,4 +1,3 @@
-
 from pymongo import ASCENDING, DESCENDING
 
 from app.db.mongodb import get_database

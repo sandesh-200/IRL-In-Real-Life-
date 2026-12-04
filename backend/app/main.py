@@ -1,16 +1,16 @@
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.db.mongodb import (
-    connect_to_mongodb,
-    close_mongodb_connection,
-)
 from app.db.indexes import create_indexes
+from app.db.mongodb import (
+    close_mongodb_connection,
+    connect_to_mongodb,
+)
 from app.routes.user_routes import router as user_router
 
-from fastapi.middleware.cors import CORSMiddleware
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -41,20 +41,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(
-    user_router,
-    prefix="/api"
-)
+app.include_router(user_router, prefix="/api")
+
 
 @app.get("/")
 async def root():
-    return {
-        "message": "StoryPlatform API is running"
-    }
+    return {"message": "StoryPlatform API is running"}
 
 
 @app.get("/health")
 async def health():
-    return {
-        "status": "healthy"
-    }
+    return {"status": "healthy"}

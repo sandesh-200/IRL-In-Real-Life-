@@ -2,10 +2,7 @@ from fastapi import APIRouter, Request
 
 from app.services.user_service import UserService
 
-router = APIRouter(
-    prefix="/users",
-    tags=["Users"]
-)
+router = APIRouter(prefix="/users", tags=["Users"])
 
 
 @router.get("/me")
